@@ -1,0 +1,43 @@
+name: Validate Codespaces desktop
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Validate shell syntax
+        run: |
+          set -euo pipefail
+          for script in .devcontainer/*.sh; do
+            bash -n "$script"
+          done
+      - name: Validate devcontainer JSON and port safety
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          config = json.loads(Path('.devcontainer/devcontainer.json').read_text())
+          assert config['forwardPorts'] == [6080], config['forwardPorts']
+          dockerfile = Path('.devcontainer/Dockerfile').read_text()
+          start = Path('.devcontainer/start-desktop.sh').read_text()
+          assert 'x11vnc' in dockerfile and 'websockify' in dockerfile
+          assert '-localhost' in start, 'VNC must bind to localhost only'
+          assert '0.0.0.0:${NOVNC_PORT}' in start, 'noVNC must accept Codespaces forwarding'
+          print('Devcontainer JSON and desktop port security checks passed.')
+          PY
+      - name: Check documentation and required scripts
+        run: |
+          test -s README.md
+          test -s BUILD_PROMPT.md
+          for script in start-desktop.sh stop-desktop.sh status-desktop.sh reset-password.sh diagnostics.sh; do
+            test -s ".devcontainer/$script"
+          done
