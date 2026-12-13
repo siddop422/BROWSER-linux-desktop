@@ -1,0 +1,6 @@
+# Runtime credentials, session state and logs
+.config/codespace-desktop/
+.local/state/codespace-desktop/
+*.log
+.DS_Store
+Thumbs.db
