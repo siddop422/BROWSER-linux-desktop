@@ -31,7 +31,8 @@ jobs:
           start = Path('.devcontainer/start-desktop.sh').read_text()
           assert 'x11vnc' in dockerfile and 'websockify' in dockerfile
           assert '-localhost' in start, 'VNC must bind to localhost only'
-          assert '0.0.0.0:${NOVNC_PORT}' in start, 'noVNC must accept Codespaces forwarding'
+          assert '0.0.0.0:$NOVNC_PORT' in start, 'noVNC must accept Codespaces forwarding'
+          assert 'wait_for_port "$VNC_PORT"' in start, 'startup must verify the VNC backend before announcing readiness'
           print('Devcontainer JSON and desktop port security checks passed.')
           PY
       - name: Check documentation and required scripts
